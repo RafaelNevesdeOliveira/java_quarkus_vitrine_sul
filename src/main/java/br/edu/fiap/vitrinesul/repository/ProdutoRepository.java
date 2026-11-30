@@ -3,11 +3,13 @@ package br.edu.fiap.vitrinesul.repository;
 import br.edu.fiap.vitrinesul.dto.ProdutoResumo;
 import br.edu.fiap.vitrinesul.model.FiltroProdutos;
 import br.edu.fiap.vitrinesul.model.Produto;
+import io.quarkus.hibernate.orm.panache.PanacheQuery;
 import io.quarkus.hibernate.orm.panache.PanacheRepository;
+import io.quarkus.panache.common.Page;
+import io.quarkus.panache.common.Sort;
 import jakarta.enterprise.context.ApplicationScoped;
 
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
 
 @ApplicationScoped
 public class ProdutoRepository implements PanacheRepository<Produto> {
@@ -18,11 +20,29 @@ public class ProdutoRepository implements PanacheRepository<Produto> {
                 .firstResultOptional();
     }
 
-//    TODO
-//    Buscar a pagina da vitrine com os filtros de categoria e precco maximo
-//    @param filtro categoria e preco opccionais, indice e tamanho ja validados
-//    @return os resumos da pagina ou uma lista vazia
-    public List<ProdutoResumo> buscar(FiltroProdutos filtro){
-//
+    public List<ProdutoResumo> buscar(FiltroProdutos filtro) {
+        List<String> condicoes = new ArrayList<>();
+        Map<String, Object> parametros = new HashMap<>();
+
+        if (filtro.categoria() != null) {
+            condicoes.add("categoria = :categoria");
+            parametros.put("categoria", filtro.categoria());
+        }
+
+        if (filtro.precoMaximo() != null) {
+            condicoes.add("preco <= :precoMaximo");
+            parametros.put("precoMaximo", filtro.precoMaximo());
+        }
+
+        Sort ordem = Sort.by("sku");
+
+        PanacheQuery<Produto> consulta = condicoes.isEmpty()
+                ? findAll(ordem)
+                : find(String.join(" and ", condicoes), ordem, parametros);
+
+
+        return consulta.project(ProdutoResumo.class)
+                .page(Page.of(filtro.pagina(), filtro.tamanho()))
+                .list();
     }
 }
