@@ -1,0 +1,9 @@
+name: Vitrine Info
+description: Identificação operacional da instância da Vitrine Sul
+metadata:
+  keywords:
+    - vitrine
+    - operations
+  categories:
+    - "web"
+  status: "experimental"

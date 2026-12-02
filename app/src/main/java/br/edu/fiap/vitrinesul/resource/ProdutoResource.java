@@ -49,6 +49,24 @@ public class ProdutoResource {
                         .build());
     }
 
+    @GET
+    @Path("/disponiveis/{categoria}")
+    public Response buscarDisponiveis(@PathParam("categoria") String categoria) {
+        // A busca por uma categoria sem itens continua sendo uma lista válida.
+        return Response.ok(service.buscarDisponiveis(categoria)).build();
+    }
+
+    @GET
+    @Path("/menor-preco/{categoria}")
+    public Response buscarMenorPrecoDisponivel(@PathParam("categoria") String categoria) {
+        // A rota representa um produto. O Optional vazio vira uma resposta 404.
+        return service.buscarMenorPrecoDisponivel(categoria)
+                .map(produto -> Response.ok(produto).build())
+                .orElseGet(() -> Response.status(Response.Status.NOT_FOUND)
+                        .entity(new Erro("Nenhum produto disponível para esta categoria."))
+                        .build());
+    }
+
     public record Erro(String mensagem) {
     }
 }
