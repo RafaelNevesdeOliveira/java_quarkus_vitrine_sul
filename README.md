@@ -1,31 +1,48 @@
 # Vitrine Sul da turma
 
-Projeto Java da Aula 24 com as consultas do desafio, usado também na Aula 26 para estudar o build e as extensões do Quarkus. Use o JDK 25.0.2. O H2 roda em memória e carrega nove produtos de `src/main/resources/import.sql` ao iniciar.
+A filial que atende o canal de campanha precisa informar seu nome de serviço e seu canal. A proposta é publicar essa identificação em `GET /q/vitrine` por meio de uma extensão reutilizável. O catálogo continua servindo os mesmos produtos do H2.
 
-## Executar
+Use a branch `aula-26` e o JDK **25.0.2**. Importe o `pom.xml` da raiz no IntelliJ para enxergar os três módulos. Se o projeto veio da Aula 24, recarregue o Maven após trocar de branch.
 
-Importe o `pom.xml` no IntelliJ e execute [VitrineSulApplication.java](src/main/java/br/edu/fiap/vitrinesul/VitrineSulApplication.java) pelo botão ao lado de `main`. Pelo terminal, execute:
+## Os módulos da Aula 26
+
+| Módulo | O que contém |
+| --- | --- |
+| `app` | Catálogo com Quarkus REST, Panache e H2. Seu POM declara `vitrine-info`. |
+| `extensao/runtime` | Configuração e recorder da extensão. O plugin Maven gera o descritor que aponta para o módulo de build. |
+| `extensao/deployment` | Processador da extensão. As etapas executadas na augmentation produzem itens para o build. |
+
+## Rodar a base
+
+Na raiz, instale os módulos no repositório Maven local. Depois inicie a aplicação em modo dev pelo terminal do IntelliJ ou pelo painel Maven do módulo da aplicação.
 
 ```sh
-mvn quarkus:dev
+mvn install
+mvn -f app/pom.xml quarkus:dev
 ```
 
-No modo dev, abra [Dev UI](http://127.0.0.1:8080/q/dev-ui/) e confira o SQL no console depois de chamar uma rota.
-
-## Consultas do catálogo
+Em outro terminal:
 
 ```sh
-curl -i 'http://127.0.0.1:8080/api/produtos?categoria=AUDIO&precoMaximo=129.90&pagina=0&tamanho=3'
 curl -i 'http://127.0.0.1:8080/api/produtos/SKU-101'
-curl -i 'http://127.0.0.1:8080/api/produtos/disponiveis/AUDIO'
-curl -i 'http://127.0.0.1:8080/api/produtos/menor-preco/AUDIO'
+curl -i 'http://127.0.0.1:8080/q/vitrine'
 ```
 
-A lista de disponíveis de áudio tem cinco produtos. O menor preço entre itens com estoque é R$ 49,90, do SKU-106. Para uma categoria sem itens disponíveis, a lista responde HTTP 200 com `[]` e o destaque responde HTTP 404.
+O SKU responde com HTTP 200. Na estrutura inicial, a rota operacional responde com HTTP 404. O log `Installed features` já contém `vitrine-info`, porque o módulo de build foi localizado.
 
-## Empacotar e executar
+## Desafio
+
+1. No [processador de deployment](extensao/deployment/src/main/java/br/edu/fiap/vitrinesul/extensao/deployment/VitrineInfoProcessor.java), registre uma rota GET relativa à raiz dos endpoints operacionais. A preparação do handler deve acontecer no início do processo. Para outros métodos, devolva HTTP 405 com `Allow: GET`.
+2. No [recorder de runtime](extensao/runtime/src/main/java/br/edu/fiap/vitrinesul/extensao/runtime/VitrineInfoRecorder.java), leia os valores previstos em [VitrineInfoConfig](extensao/runtime/src/main/java/br/edu/fiap/vitrinesul/extensao/runtime/VitrineInfoConfig.java) e monte uma resposta JSON com os campos `servico` e `canal`.
+3. Valide a resposta HTTP 200 com o nome `vitrine-sul` e o canal `catalogo`. Reinicie com `-Dquarkus.vitrine-info.canal=campanha` e confirme que o campo muda. Repita a consulta de SKU para provar que o catálogo continua funcionando.
+
+Depois de alterar os módulos da extensão, pare o modo dev, rode `mvn install` na raiz e inicie a aplicação de novo.
+
+## Executar o JAR
 
 ```sh
 mvn package
-java -jar target/quarkus-app/quarkus-run.jar
+java -jar app/target/quarkus-app/quarkus-run.jar
 ```
+
+As rotas da Aula 24 continuam em `/api/produtos`, inclusive `/disponiveis/AUDIO` e `/menor-preco/AUDIO`. O código e a configuração H2 estão em `app/src/main`.
