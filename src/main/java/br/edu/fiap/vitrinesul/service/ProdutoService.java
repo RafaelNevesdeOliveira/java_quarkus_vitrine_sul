@@ -29,9 +29,17 @@ public class ProdutoService {
     }
 
 
+    public List<ProdutoResumo> buscarDisponiveis(String categoria) {
+        return repository.buscarDisponiveis(padronizarCategoria(categoria));
+    }
+
+    public Optional<ProdutoResumo> buscarMenorPrecoDisponivel(String categoria) {
+        return repository.buscarMenorPrecoDisponivel(padronizarCategoria(categoria));
+    }
+
     public List<ProdutoResumo> buscar(String categoria, String precoMaximo, String pagina, String tamanho) {
         String categoriaNormalizada = categoria == null || categoria.isBlank()
-                ? null : categoria.strip().toUpperCase(Locale.ROOT);
+                ? null : padronizarCategoria(categoria);
         BigDecimal preco = precoOpcional(precoMaximo);
         int indice = inteiro(pagina, "pagina");
         int limite = inteiro(tamanho, "tamanho");
@@ -45,6 +53,10 @@ public class ProdutoService {
         return repository.buscar(new FiltroProdutos(categoriaNormalizada, preco, indice, limite));
     }
 
+
+    private static String padronizarCategoria(String categoria) {
+        return categoria.strip().toUpperCase(Locale.ROOT);
+    }
 
     private static BigDecimal precoOpcional(String valor) {
         if (valor == null) {

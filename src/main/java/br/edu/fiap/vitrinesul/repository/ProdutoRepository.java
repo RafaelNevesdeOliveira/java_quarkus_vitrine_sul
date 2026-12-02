@@ -20,6 +20,20 @@ public class ProdutoRepository implements PanacheRepository<Produto> {
                 .firstResultOptional();
     }
 
+    public List<ProdutoResumo> buscarDisponiveis(String categoria) {
+        return consultarDisponiveis(categoria, Sort.by("sku")).list();
+    }
+
+    public Optional<ProdutoResumo> buscarMenorPrecoDisponivel(String categoria) {
+        // O SKU define a ordem quando dois produtos têm o mesmo preço.
+        return consultarDisponiveis(categoria, Sort.by("preco").and("sku")).firstResultOptional();
+    }
+
+    private PanacheQuery<ProdutoResumo> consultarDisponiveis(String categoria, Sort ordem) {
+        return find("categoria = :categoria and estoque > 0", ordem, Map.of("categoria", categoria))
+                .project(ProdutoResumo.class);
+    }
+
     public List<ProdutoResumo> buscar(FiltroProdutos filtro) {
         List<String> condicoes = new ArrayList<>();
         Map<String, Object> parametros = new HashMap<>();
