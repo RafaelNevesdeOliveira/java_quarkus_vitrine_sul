@@ -16,4 +16,12 @@ public interface VitrineInfoConfig {
     /** Identifica o canal da instância, por exemplo catalogo ou campanha. */
     @WithDefault("catalogo")
     String canal();
+
+    /** Ambiente informado pela instância do catálogo. */
+    @WithDefault("homologacao")
+    String ambiente();
+
+    /** Região informada pela instância do catálogo. */
+    @WithDefault("sao-paulo")
+    String regiao();
 }
